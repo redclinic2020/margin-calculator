@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Margin Calculator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f7fb;
+      color: #222;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 18px;
+    }
+    .app {
+      width: 100%;
+      max-width: 520px;
+      background: #fff;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.10);
+    }
+    h1 { font-size: 22px; margin: 0 0 6px; text-align: center; }
+    .subtitle { text-align: center; color: #666; font-size: 13px; margin-bottom: 18px; line-height: 1.4; }
+    label { display: block; font-weight: 700; margin: 13px 0 6px; font-size: 14px; }
+    input {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #ccd3df;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+    input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .or { text-align: center; color: #777; font-weight: 700; margin: 12px 0 0; }
+    .result { margin-top: 20px; background: #eef6ff; border-radius: 14px; padding: 16px; }
+    .row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,0.08); font-size: 14px; }
+    .row:last-child { border-bottom: 0; }
+    .value { font-weight: 800; text-align: right; }
+    .main-result { font-size: 18px; }
+    .margin-positive { color: #15803d; }
+    .margin-negative { color: #b91c1c; }
+    .note { margin-top: 14px; font-size: 12px; color: #666; line-height: 1.45; }
+    button { width: 100%; margin-top: 16px; padding: 12px; border: 0; border-radius: 10px; background: #111827; color: white; font-size: 15px; cursor: pointer; }
+    button:hover { background: #000; }
+    .hint { font-size: 12px; color: #777; margin-top: 5px; }
+    @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>Margin Calculator</h1>
+    <div class="subtitle">Enter details to automatically calculate margin.</div>
+
+    <label for="mrp">MRP incl. GST</label>
+    <input id="mrp" type="number" min="0" step="0.01" placeholder="Example: 195.39" />
+
+    <label for="ptr">PTR excl. GST</label>
+    <input id="ptr" type="number" min="0" step="0.01" placeholder="Example: 148.87" />
+
+    <div class="grid">
+      <div>
+        <label for="gst">GST (%)</label>
+        <input id="gst" type="number" min="0" step="0.01" placeholder="Example: 5" />
+      </div>
+      <div>
+        <label for="cd">Cash Discount or CD (%)</label>
+        <input id="cd" type="number" min="0" step="0.01" placeholder="Example: 5" />
+      </div>
+    </div>
+
+    <div class="or">Scheme Discount (SD): enter either below</div>
+
+    <div class="grid">
+      <div>
+        <label for="sdThreshold">SD threshold qty</label>
+        <input id="sdThreshold" type="number" min="0" step="1" placeholder="Example: 10" />
+      </div>
+      <div>
+        <label for="sdFree">SD free qty</label>
+        <input id="sdFree" type="number" min="0" step="1" placeholder="Example: 1" />
+      </div>
+    </div>
+    <div class="hint">Example: 10 + 1 free gives scheme discount = 1 x 100 / (10 + 1) = 9.09%</div>
+
+    <label for="sdDirect">OR SD direct (%)</label>
+    <input id="sdDirect" type="number" min="0" step="0.01" placeholder="Example: 10" />
+
+    <section class="result">
+      <div class="row"><span>MRP excl. GST</span><span class="value" id="mrpExcl"></span></div>
+      <div class="row"><span>PTR incl. GST</span><span class="value" id="ptrIncl"></span></div>
+      <div class="row"><span>PTR excl. GST with CD</span><span class="value" id="ptrWithCd"></span></div>
+      <div class="row"><span>Scheme discount %</span><span class="value" id="sdPc"></span></div>
+      <div class="row"><span>Effective PTR excl. GST</span><span class="value" id="effectivePtrExcl"></span></div>
+      <div class="row"><span>Effective PTR incl. GST</span><span class="value" id="effectivePtrIncl"></span></div>
+      <div class="row main-result"><span>Margin %</span><span class="value" id="margin"></span></div>
+    </section>
+
+    <button onclick="resetForm()">Reset</button>
+
+    <div class="note">
+      Formulae used:<br>
+      MRP excl. GST = MRP / (1 + GST% / 100)<br>
+      PTR excl. GST with CD = PTR excl. GST x (1 - CD% / 100)<br>
+      SD% = SD direct %, or free qty x 100 / (threshold qty + free qty)<br>
+      Effective PTR excl. GST = PTR excl. GST with CD x (1 - SD% / 100)<br>
+      Margin % = ((MRP excl. GST - Effective PTR excl. GST) / MRP excl. GST) x 100
+    </div>
+  </main>
+
+  <script>
+    const fields = ['mrp', 'ptr', 'gst', 'cd', 'sdThreshold', 'sdFree', 'sdDirect'];
+    fields.forEach(id => document.getElementById(id).addEventListener('input', calculate));
+
+    function hasValue(id) { return document.getElementById(id).value !== ''; }
+    function num(id) { return parseFloat(document.getElementById(id).value) || 0; }
+    function money(value) { return value === null || !isFinite(value) ? '' : '₹' + Number(value).toFixed(2); }
+    function pct(value) { return value === null || !isFinite(value) ? '' : Number(value).toFixed(2) + '%'; }
+
+    function calculate() {
+      const mrp = num('mrp');
+      const ptrExcl = num('ptr');
+      const gst = num('gst');
+      const cd = hasValue('cd') ? num('cd') : 0;
+      const sdThreshold = num('sdThreshold');
+      const sdFree = num('sdFree');
+      const sdDirect = num('sdDirect');
+
+      const hasMrp = hasValue('mrp');
+      const hasPtr = hasValue('ptr');
+      const hasGst = hasValue('gst');
+      const gstFactor = 1 + gst / 100;
+
+      const mrpExcl = hasMrp && hasGst && gstFactor > 0 ? mrp / gstFactor : null;
+      const ptrIncl = hasPtr && hasGst && gstFactor > 0 ? ptrExcl * gstFactor : null;
+      const ptrExclWithCd = hasPtr ? ptrExcl * (1 - cd / 100) : null;
+
+      let sdPc = null;
+      if (hasValue('sdDirect')) {
+        sdPc = sdDirect;
+      } else if (hasValue('sdThreshold') && hasValue('sdFree') && (sdThreshold + sdFree) > 0) {
+        sdPc = sdFree * 100 / (sdThreshold + sdFree);
+      }
+
+      const effectivePtrExcl = ptrExclWithCd === null ? null : (sdPc === null ? ptrExclWithCd : ptrExclWithCd * (1 - sdPc / 100));
+      const effectivePtrIncl = effectivePtrExcl !== null && hasGst && gstFactor > 0 ? effectivePtrExcl * gstFactor : null;
+      const margin = mrpExcl !== null && effectivePtrExcl !== null && mrpExcl > 0 ? ((mrpExcl - effectivePtrExcl) / mrpExcl) * 100 : null;
+
+      document.getElementById('mrpExcl').textContent = money(mrpExcl);
+      document.getElementById('ptrIncl').textContent = money(ptrIncl);
+      document.getElementById('ptrWithCd').textContent = money(ptrExclWithCd);
+      document.getElementById('sdPc').textContent = pct(sdPc);
+      document.getElementById('effectivePtrExcl').textContent = money(effectivePtrExcl);
+      document.getElementById('effectivePtrIncl').textContent = money(effectivePtrIncl);
+      document.getElementById('margin').textContent = pct(margin);
+
+      const marginEl = document.getElementById('margin');
+      marginEl.className = 'value' + (margin === null ? '' : (margin >= 0 ? ' margin-positive' : ' margin-negative'));
+    }
+
+    function resetForm() {
+      fields.forEach(id => document.getElementById(id).value = '');
+      calculate();
+    }
+
+    calculate();
+  </script>
+</body>
+</html>
